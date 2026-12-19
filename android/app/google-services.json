@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "196651478685",
+    "project_id": "mytask-alifa",
+    "storage_bucket": "mytask-alifa.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:196651478685:android:60338cffa56dfe05706e74",
+        "android_client_info": {
+          "package_name": "com.example.pengingat_tugas_kuliah"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC5TaOdSeIUGtppclVuBnjWO594aolHVbg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

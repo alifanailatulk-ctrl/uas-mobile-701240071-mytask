@@ -7,6 +7,7 @@ import '../widgets/task_card.dart';
 import 'add_task_screen.dart';
 import 'detail_task_screen.dart';
 import 'profile_screen.dart';
+import '../services/auth_service.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -35,14 +36,47 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          _selectedIndex == 0 ? 'MyTask' : 'Profil Pengguna',
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-        backgroundColor: Colors.deepPurple,
-        foregroundColor: Colors.white,
-      ),
+      
+appBar: AppBar(
+  title: Text(
+    _selectedIndex == 0 ? 'MyTask' : 'Profil Pengguna',
+    style: const TextStyle(fontWeight: FontWeight.bold),
+  ),
+  backgroundColor: Colors.deepPurple,
+  foregroundColor: Colors.white,
+  actions: [
+    IconButton(
+      tooltip: 'Logout',
+      icon: const Icon(Icons.logout),
+      onPressed: () async {
+        final confirm = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Konfirmasi Logout'),
+            content: const Text(
+              'Apakah kamu yakin ingin keluar dari akun?',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Batal'),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Logout'),
+              ),
+            ],
+          ),
+        );
+
+        if (confirm == true) {
+          await AuthService().logout();
+        }
+      },
+    ),
+  ],
+),
+
 
       body: IndexedStack(
         index: _selectedIndex,

@@ -1,5 +1,7 @@
 
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import '../services/auth_service.dart';
 
@@ -12,6 +14,8 @@ class RegisterScreen extends StatefulWidget {
 
 class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
+
+  final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
@@ -20,6 +24,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   bool _isLoading = false;
   bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
 
   Future<void> _register() async {
     if (!_formKey.currentState!.validate()) return;
@@ -29,30 +34,74 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
 
     try {
-      await _authService.register(
-        _emailController.text,
+      final credential = await _authService.register(
+        _emailController.text.trim(),
         _passwordController.text,
       );
+
+      final newUser = credential.user;
+
+      if (newUser != null) {
+        final nama = _nameController.text.trim();
+
+        await newUser.updateDisplayName(nama);
+
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(newUser.uid)
+            .set({
+          'nama': nama,
+          'email': newUser.email,
+          'nim': '',
+          'prodi': '',
+          'fakultas': '',
+          'universitas': '',
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      }
+
+      await _authService.logout();
 
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Registrasi berhasil! Silakan login.'),
+          content: Text(
+            'Registrasi berhasil! Silakan login.',
+          ),
           backgroundColor: Colors.green,
         ),
       );
 
       Navigator.pop(context);
-    } catch (e) {
-      if (!mounted) return;
+    } on FirebaseAuthException catch (e) {
+      String pesan = 'Registrasi gagal. Silakan coba lagi.';
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Registrasi gagal. Email mungkin sudah digunakan.'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      if (e.code == 'weak-password') {
+        pesan = 'Password minimal 6 karakter.';
+      } else if (e.code == 'email-already-in-use') {
+        pesan = 'Email sudah terdaftar. Silakan login.';
+      } else if (e.code == 'invalid-email') {
+        pesan = 'Format email tidak valid.';
+      }
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(pesan),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Terjadi kesalahan: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     } finally {
       if (mounted) {
         setState(() {
@@ -64,6 +113,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   void dispose() {
+    _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
@@ -92,6 +142,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     size: 75,
                     color: Colors.deepPurple,
                   ),
+
                   const SizedBox(height: 20),
 
                   const Text(
@@ -105,6 +156,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
 
                   const SizedBox(height: 28),
+
+                  TextFormField(
+                    controller: _nameController,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: const InputDecoration(
+                      labelText: 'Nama Lengkap',
+                      prefixIcon: Icon(Icons.person_outline),
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'Nama lengkap wajib diisi';
+                      }
+                      return null;
+                    },
+                  ),
+
+                  const SizedBox(height: 16),
 
                   TextFormField(
                     controller: _emailController,
@@ -162,11 +231,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                   TextFormField(
                     controller: _confirmPasswordController,
-                    obscureText: true,
-                    decoration: const InputDecoration(
+                    obscureText: _obscureConfirmPassword,
+                    decoration: InputDecoration(
                       labelText: 'Konfirmasi Password',
-                      prefixIcon: Icon(Icons.lock_reset),
-                      border: OutlineInputBorder(),
+                      prefixIcon: const Icon(Icons.lock_reset),
+                      border: const OutlineInputBorder(),
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          _obscureConfirmPassword
+                              ? Icons.visibility_off
+                              : Icons.visibility,
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            _obscureConfirmPassword =
+                                !_obscureConfirmPassword;
+                          });
+                        },
+                      ),
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {

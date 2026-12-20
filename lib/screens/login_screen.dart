@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
-
+import 'package:firebase_auth/firebase_auth.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -22,38 +22,63 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isLoading = false;
   bool _obscurePassword = true;
 
-  Future<void> _login() async {
-    if (!_formKey.currentState!.validate()) return;
+  
+Future<void> _login() async {
+  if (!_formKey.currentState!.validate()) return;
 
-    setState(() {
-      _isLoading = true;
-    });
+  setState(() {
+    _isLoading = true;
+  });
 
-    try {
-      await _authService.login(
-        _emailController.text,
-        _passwordController.text,
-      );
+  try {
+    await _authService.login(
+      _emailController.text.trim(),
+      _passwordController.text,
+    );
 
-      if (!mounted) return;
+    if (!mounted) return;
 
-    } catch (e) {
-      if (!mounted) return;
+  } on FirebaseAuthException catch (e) {
+    String pesan = 'Login gagal. Silakan coba lagi.';
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Login gagal. Periksa email dan password kamu.'),
-          backgroundColor: Colors.red,
-        ),
-      );
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
+    if (e.code == 'user-not-found') {
+      pesan = 'Akun belum terdaftar. Silakan registrasi terlebih dahulu.';
+    } else if (e.code == 'wrong-password' ||
+        e.code == 'invalid-credential') {
+      pesan = 'Email atau password salah. Periksa kembali data kamu.';
+    } else if (e.code == 'invalid-email') {
+      pesan = 'Format email tidak valid.';
+    } else if (e.code == 'too-many-requests') {
+      pesan = 'Terlalu banyak percobaan. Coba lagi nanti.';
+    }
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(pesan),
+        backgroundColor: Colors.red,
+        duration: const Duration(seconds: 4),
+      ),
+    );
+  } catch (e) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Terjadi kesalahan: $e'),
+        backgroundColor: Colors.red,
+      ),
+    );
+  } finally {
+    if (mounted) {
+      setState(() {
+        _isLoading = false;
+      });
     }
   }
+}
+
 
   @override
   void dispose() {

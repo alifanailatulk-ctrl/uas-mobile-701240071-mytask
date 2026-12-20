@@ -38,29 +38,43 @@ Future<void> _login() async {
 
     if (!mounted) return;
 
-  } on FirebaseAuthException catch (e) {
-    String pesan = 'Login gagal. Silakan coba lagi.';
+  }  on FirebaseAuthException catch (e) {
+  String pesan = 'Login gagal. Silakan coba lagi.';
 
-    if (e.code == 'user-not-found') {
-      pesan = 'Akun belum terdaftar. Silakan registrasi terlebih dahulu.';
-    } else if (e.code == 'wrong-password' ||
-        e.code == 'invalid-credential') {
-      pesan = 'Email atau password salah. Periksa kembali data kamu.';
-    } else if (e.code == 'invalid-email') {
-      pesan = 'Format email tidak valid.';
-    } else if (e.code == 'too-many-requests') {
-      pesan = 'Terlalu banyak percobaan. Coba lagi nanti.';
-    }
+  if (e.code == 'user-not-found') {
+    pesan = 'Akun belum terdaftar. Silakan registrasi dahulu.';
+  } else if (e.code == 'wrong-password' ||
+      e.code == 'invalid-credential') {
+    pesan =
+        'Akun belum terdaftar atau password salah. '
+        'Silakan daftar jika belum punya akun.';
+  } else if (e.code == 'invalid-email') {
+    pesan = 'Format email tidak valid.';
+  } else if (e.code == 'too-many-requests') {
+    pesan = 'Terlalu banyak percobaan. Coba lagi nanti.';
+  }
 
-    if (!mounted) return;
+  if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(pesan),
-        backgroundColor: Colors.red,
-        duration: const Duration(seconds: 4),
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(pesan),
+      backgroundColor: Colors.red,
+      duration: const Duration(seconds: 5),
+      action: SnackBarAction(
+        label: 'DAFTAR',
+        textColor: Colors.white,
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const RegisterScreen(),
+            ),
+          );
+        },
       ),
-    );
+    ),
+  );
   } catch (e) {
     if (!mounted) return;
 

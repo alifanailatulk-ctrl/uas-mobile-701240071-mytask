@@ -17,16 +17,18 @@ import 'services/app_messenger.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Mengatur database khusus untuk Chrome.
   if (kIsWeb) {
     databaseFactory = databaseFactoryFfiWeb;
   }
 
+  // Menghubungkan aplikasi dengan Firebase.
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
+  // Menginisialisasi layanan notifikasi.
   await NotificationService.initialize();
-  
 
   runApp(
     ChangeNotifierProvider(

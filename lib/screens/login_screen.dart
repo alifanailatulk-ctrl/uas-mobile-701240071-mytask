@@ -1,4 +1,4 @@
-
+import '../services/app_messenger.dart';
 import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
@@ -23,8 +23,12 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
 
   
+  
 Future<void> _login() async {
-  ScaffoldMessenger.of(context).clearSnackBars();
+  // Hapus pesan merah lama sebelum mencoba login.
+  appMessengerKey.currentState?.hideCurrentSnackBar();
+  appMessengerKey.currentState?.clearSnackBars();
+
   if (!_formKey.currentState!.validate()) return;
 
   setState(() {
@@ -36,52 +40,52 @@ Future<void> _login() async {
       _emailController.text.trim(),
       _passwordController.text,
     );
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).clearSnackBars();
+
+    appMessengerKey.currentState?.clearSnackBars();
+
+    // AuthGate akan otomatis membuka halaman Beranda.
+    // Tidak perlu navigasi manual di sini.
+  } on FirebaseAuthException catch (e) {
+    String pesan = 'Login gagal. Silakan coba lagi.';
+
+    if (e.code == 'user-not-found') {
+      pesan = 'Akun belum terdaftar. Silakan registrasi dahulu.';
+    } else if (e.code == 'wrong-password' ||
+        e.code == 'invalid-credential') {
+      pesan =
+          'Akun belum terdaftar atau password salah. '
+          'Silakan daftar jika belum punya akun.';
+    } else if (e.code == 'invalid-email') {
+      pesan = 'Format email tidak valid.';
+    } else if (e.code == 'too-many-requests') {
+      pesan = 'Terlalu banyak percobaan. Coba lagi nanti.';
+    }
 
     if (!mounted) return;
 
-  }  on FirebaseAuthException catch (e) {
-  String pesan = 'Login gagal. Silakan coba lagi.';
-
-  if (e.code == 'user-not-found') {
-    pesan = 'Akun belum terdaftar. Silakan registrasi dahulu.';
-  } else if (e.code == 'wrong-password' ||
-      e.code == 'invalid-credential') {
-    pesan =
-        'Akun belum terdaftar atau password salah. '
-        'Silakan daftar jika belum punya akun.';
-  } else if (e.code == 'invalid-email') {
-    pesan = 'Format email tidak valid.';
-  } else if (e.code == 'too-many-requests') {
-    pesan = 'Terlalu banyak percobaan. Coba lagi nanti.';
-  }
-
-  if (!mounted) return;
-
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: Text(pesan),
-      backgroundColor: Colors.red,
-      duration: const Duration(seconds: 5),
-      action: SnackBarAction(
-        label: 'DAFTAR',
-        textColor: Colors.white,
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => const RegisterScreen(),
-            ),
-          );
-        },
+    appMessengerKey.currentState?.showSnackBar(
+      SnackBar(
+        content: Text(pesan),
+        backgroundColor: Colors.red,
+        duration: const Duration(seconds: 5),
+        action: SnackBarAction(
+          label: 'DAFTAR',
+          textColor: Colors.white,
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const RegisterScreen(),
+              ),
+            );
+          },
+        ),
       ),
-    ),
-  );
+    );
   } catch (e) {
     if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
+    appMessengerKey.currentState?.showSnackBar(
       SnackBar(
         content: Text('Terjadi kesalahan: $e'),
         backgroundColor: Colors.red,
@@ -95,6 +99,7 @@ Future<void> _login() async {
     }
   }
 }
+
 
 
   @override

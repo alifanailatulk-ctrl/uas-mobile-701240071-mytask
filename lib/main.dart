@@ -11,19 +11,21 @@ import 'providers/task_provider.dart';
 import 'services/auth_service.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
+import 'services/notification_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Mengatur database khusus untuk Chrome.
   if (kIsWeb) {
     databaseFactory = databaseFactoryFfiWeb;
   }
 
-  // Menghubungkan aplikasi dengan Firebase.
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+
+  await NotificationService.initialize();
+  
 
   runApp(
     ChangeNotifierProvider(

@@ -24,6 +24,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   
 Future<void> _login() async {
+  ScaffoldMessenger.of(context).clearSnackBars();
   if (!_formKey.currentState!.validate()) return;
 
   setState(() {
@@ -35,6 +36,8 @@ Future<void> _login() async {
       _emailController.text.trim(),
       _passwordController.text,
     );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).clearSnackBars();
 
     if (!mounted) return;
 

@@ -1,6 +1,7 @@
 
 class Task {
   final int? id;
+  final String? userId;
   final String title;
   final String subject;
   final String description;
@@ -10,6 +11,7 @@ class Task {
 
   Task({
     this.id,
+    this.userId,
     required this.title,
     required this.subject,
     required this.description,
@@ -22,6 +24,7 @@ class Task {
   factory Task.fromJson(Map<String, dynamic> json) {
     return Task(
       id: json['id'],
+      userId: json['userId'],
       title: json['title'],
       subject: json['subject'],
       description: json['description'],
@@ -36,6 +39,7 @@ class Task {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
+      'userId': userId,
       'title': title,
       'subject': subject,
       'description': description,

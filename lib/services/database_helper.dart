@@ -1,6 +1,7 @@
 
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../models/task.dart';
 
 class DatabaseHelper {
@@ -23,11 +24,12 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 1,
+      version: 2,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE tasks (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
+            userId TEXT NOT NULL,
             title TEXT NOT NULL,
             subject TEXT NOT NULL,
             description TEXT NOT NULL,
@@ -37,39 +39,93 @@ class DatabaseHelper {
           )
         ''');
       },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          final user = FirebaseAuth.instance.currentUser;
+
+          if (user == null) {
+            throw Exception(
+              'Silakan login terlebih dahulu untuk memperbarui database.',
+            );
+          }
+
+          await db.execute(
+            'ALTER TABLE tasks ADD COLUMN userId TEXT',
+          );
+
+          await db.update(
+            'tasks',
+            {'userId': user.uid},
+            where: 'userId IS NULL',
+          );
+        }
+      },
     );
   }
 
   Future<int> insertTask(Task task) async {
     final db = await database;
-    return await db.insert('tasks', task.toJson());
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+      throw Exception('Pengguna belum login.');
+    }
+
+    final data = task.toJson();
+    data['userId'] = user.uid;
+
+    return await db.insert('tasks', data);
   }
 
   Future<List<Task>> getTasks() async {
     final db = await database;
-    final result = await db.query('tasks', orderBy: 'deadline ASC');
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+      return [];
+    }
+
+    final result = await db.query(
+      'tasks',
+      where: 'userId = ?',
+      whereArgs: [user.uid],
+      orderBy: 'deadline ASC',
+    );
 
     return result.map((json) => Task.fromJson(json)).toList();
   }
 
   Future<int> updateTask(Task task) async {
     final db = await database;
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+      throw Exception('Pengguna belum login.');
+    }
+
+    final data = task.toJson();
+    data.remove('userId');
 
     return await db.update(
       'tasks',
-      task.toJson(),
-      where: 'id = ?',
-      whereArgs: [task.id],
+      data,
+      where: 'id = ? AND userId = ?',
+      whereArgs: [task.id, user.uid],
     );
   }
 
   Future<int> deleteTask(int id) async {
     final db = await database;
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+      throw Exception('Pengguna belum login.');
+    }
 
     return await db.delete(
       'tasks',
-      where: 'id = ?',
-      whereArgs: [id],
+      where: 'id = ? AND userId = ?',
+      whereArgs: [id, user.uid],
     );
   }
 }
